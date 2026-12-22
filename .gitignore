@@ -1,0 +1,8 @@
+node_modules/
+dist/
+tmp/
+*.glb
+!src/models/*.glb
+/*.pdf
+.env*
+*.local

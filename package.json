@@ -1,0 +1,36 @@
+{
+  "name": "holmes-protocol",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "lint": "eslint src",
+    "build": "npm run check && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.7",
+    "@react-three/fiber": "9.5.0",
+    "framer-motion": "12.34.3",
+    "gsap": "3.14.2",
+    "lucide-react": "0.577.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "three": "0.183.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.183.1",
+    "@vitejs/plugin-react": "5.1.4",
+    "eslint": "9.39.2",
+    "tailwindcss": "4.3.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.62.0",
+    "vite": "7.3.1"
+  }
+}
