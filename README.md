@@ -15,6 +15,10 @@ Open the local URL printed by Vite. The SD / CYBER switch stores the selected mo
 
 Hover over the mask, or touch and hold on mobile. Moving away or lifting your finger closes the lens. The terminal icon opens a navigation dialog. Enter `help`, `about`, `skills`, `projects`, `experience`, `resume`, `contact`, `theme sd`, `theme cyber` or `clear`. These commands match a fixed list in the client. No input goes to a shell or remote service.
 
+Press Ctrl+K (Cmd+K on macOS) to open the command palette. Use Tab to complete a command and arrow keys to revisit your command history. Projects can be searched and filtered by technology, and each project has a detail dialog. See [COMPONENTS.md](COMPONENTS.md) for the React Bits integrations and their source licenses.
+
+Press Ctrl+K (Cmd+K on macOS) to open the command palette. Use Tab to complete a command and arrow keys to revisit your command history. Projects can be searched and filtered by technology, and each project has a detail dialog. See [COMPONENTS.md](COMPONENTS.md) for the React Bits integrations and their source licenses.
+
 ## Structure
 
 - `src/data/profile.ts` holds the resume-based copy, skill examples, project details, writeups and verified profile URLs. The short writeups are original portfolio summaries of work described in the cybersecurity PDF. No project-specific URLs or external articles were supplied.

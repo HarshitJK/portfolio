@@ -66,6 +66,15 @@ try {
         await q('.diagram canvas').waitFor()
         await page.waitForTimeout(1800)
         await page.screenshot({ path: 'tmp/network.png' })
+        await page.setViewportSize({ width: 1050, height: 800 })
+        await q('nav a[href="#projects"]').click()
+        await q('.electric-overlay canvas').waitFor()
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          0,
+        )
+        await page.setViewportSize({ width, height: 800 })
+        await q('nav a[href="#skills"]').click()
         await btn('SD').click()
         await q('.diagram canvas').waitFor()
         await page.waitForTimeout(1400)
@@ -108,6 +117,15 @@ try {
       if (width === 1440 || width === 390) {
         await q('.intro .primary').click()
         await page.waitForURL('**/#projects')
+        await page.getByRole('searchbox', { name: 'Search projects' }).fill(mode === 'SD' ? 'LoomSense' : 'IGU Sentinel')
+        assert.equal(await q('.panel').count(), 1)
+        await btn('View project').click()
+        assert.ok(await page.getByRole('dialog', { name: 'Project details' }).isVisible())
+        await page.keyboard.press('Escape')
+        await btn('Clear filters').click()
+        await page.getByRole('combobox', { name: 'Filter by technology' }).selectOption('Python')
+        assert.equal(await q('.panel').count(), 2)
+        await btn('Clear filters').click()
         for (const item of await q('main details').all()) {
           await item.locator('summary').click()
           assert.ok(await item.locator('p').last().isVisible())
@@ -150,6 +168,11 @@ try {
       await btn('Recruiter mode').click()
       assert.equal(await q('.panel[open]').count(), 6)
       await btn('Recruiter mode').click()
+      await page.keyboard.press('Control+k')
+      await q('input[name="cmd"]').fill('ski')
+      await q('input[name="cmd"]').press('Tab')
+      assert.equal(await q('input[name="cmd"]').inputValue(), 'skills')
+      await q('input[name="cmd"]').press('Escape')
       for (const cmd of [
         'help',
         'theme cyber',
@@ -163,9 +186,9 @@ try {
         'resume',
         'contact',
       ]) {
-        if (!(await q('input').isVisible())) await btn('Open terminal').click()
-        await q('input').fill(cmd)
-        await q('input').press('Enter')
+        if (!(await q('input[name="cmd"]').isVisible())) await btn('Open terminal').click()
+        await q('input[name="cmd"]').fill(cmd)
+        await q('input[name="cmd"]').press('Enter')
         if (
           [
             'about',

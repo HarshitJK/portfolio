@@ -1,25 +1,42 @@
-import { lazy, Suspense, useRef, useState } from 'react'
-import { LazyMotion, domAnimation, m } from 'framer-motion'
-import { Github, Linkedin, ArrowUpRight, Plus, FileText } from 'lucide-react'
-import { roles, notes, social, examples } from '../data/profile'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion'
+import { Github, Linkedin, ArrowUpRight, Plus, FileText, Search, X, Award, GraduationCap, Trophy } from 'lucide-react'
+import { roles, notes, social, examples, type Project } from '../data/profile'
 import { useVisible } from '../hooks/useVisible'
 import type { Theme } from '../themes/useTheme'
 import { Boundary, Download } from '../components/Common'
 import { webgl } from '../utils/webgl'
+import SpotlightCard from '../components/reactbits/SpotlightCard'
+import LogoLoop from '../components/reactbits/LogoLoop'
+import { AtmosphericEffect, ElectricProject, Glare, HolographicAccent, ThemeText } from '../components/reactbits/Effects'
+
+const technologies = {
+  sd: [['React', 'react'], ['TypeScript', 'typescript'], ['JavaScript', 'javascript'], ['Node.js', 'nodedotjs'], ['FastAPI', 'fastapi'], ['MongoDB', 'mongodb'], ['PostgreSQL', 'postgresql'], ['Docker', 'docker'], ['Git', 'git'], ['Python', 'python']],
+  cyber: [['Wireshark', 'wireshark'], ['Burp Suite', 'burpsuite'], ['Kali Linux', 'kalilinux'], ['Metasploit', 'metasploit'], ['Linux', 'linux'], ['Docker', 'docker'], ['Python', 'python'], ['Cloudflare', 'cloudflare'], ['GitHub', 'github']],
+}
+
+function Heading({ text, cyber, recruiter }: { text: string; cyber: boolean; recruiter: boolean }) {
+  return <h2>{cyber ? <ThemeText text={text} cyber quiet={recruiter} /> : text}</h2>
+}
 
 const Systems = lazy(() => import('../components/Systems'))
 function Skills({ profile, cyber, recruiter }: Theme) {
+  const reduced = useReducedMotion()
   const { ref, visible } = useVisible(!recruiter)
   const [selected, select] = useState(0)
+  const logos = useMemo(() => technologies[cyber ? 'cyber' : 'sd'].map(([title, slug]) => ({
+    title, ariaLabel: title, node: <span className="tech-logo"><img src={'/logos/' + slug + '.svg'} alt="" loading="lazy" />{title}</span>,
+  })), [cyber])
   const diagram =
     !recruiter &&
     webgl() &&
     !matchMedia('(pointer:coarse), (prefers-reduced-motion:reduce)').matches
   return (
-    <section id="skills" className="blockSection">
+    <section id="skills" className="blockSection skills-section">
+      {cyber && <AtmosphericEffect cyber quiet={recruiter} />}
       <div className="wrap split">
         <div>
-          <h2>{cyber ? 'Security' : 'Technical'} skills</h2>
+          <Heading text={cyber ? 'Security skills' : 'Technical skills'} cyber={cyber} recruiter={recruiter} />
           {diagram && (
             <div className="diagram" ref={ref} aria-hidden>
               {visible && (
@@ -58,15 +75,26 @@ function Skills({ profile, cyber, recruiter }: Theme) {
           ))}
         </div>
       </div>
+      <div className="wrap technology-rail">
+        <p className="micro">Tools & technologies</p>
+        {recruiter || reduced ? <div className="static-logos">{logos.map(logo => <span key={logo.title}>{logo.node}</span>)}</div> : <LogoLoop logos={logos} speed={34} logoHeight={27} gap={46} fadeOut pauseOnHover ariaLabel="Technology logos" />}
+      </div>
     </section>
   )
 }
 function Projects({ profile, cyber, recruiter }: Theme) {
+  const reduced = useReducedMotion()
+  const [query, setQuery] = useState('')
+  const [technology, setTechnology] = useState('')
+  const [selected, setSelected] = useState<Project | null>(null)
+  const modal = useRef<HTMLDialogElement>(null)
+  const stacks = useMemo(() => [...new Set(profile.projects.flatMap(([, stack]) => stack.split(', ')))].sort(), [profile])
+  const filtered = profile.projects.filter(project => (!technology || project[1].split(', ').includes(technology)) && project.join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   return (
     <section id="projects" className="blockSection">
       <div className="wrap">
         <div className="sectionTitle flex justify-between flex-wrap items-center gap-5">
-          <h2>{cyber ? 'Cybersecurity projects' : 'Featured projects'}</h2>
+          <Heading text={cyber ? 'Cybersecurity projects' : 'Featured projects'} cyber={cyber} recruiter={recruiter} />
           <a
             className="out"
             href={social.GitHub}
@@ -77,8 +105,17 @@ function Projects({ profile, cyber, recruiter }: Theme) {
             GitHub <ArrowUpRight size={17} />
           </a>
         </div>
+        <div className="project-filters">
+          <label className="project-search"><Search size={19} /><input type="search" aria-label="Search projects" placeholder="Search projects" value={query} onChange={e => setQuery(e.target.value)} /></label>
+          <label className="technology-select"><span>Technology</span><select aria-label="Filter by technology" value={technology} onChange={e => setTechnology(e.target.value)}><option value="">All technologies</option>{stacks.map(stack => <option key={stack}>{stack}</option>)}</select></label>
+          <span className="micro results" aria-live="polite">{filtered.length} of {profile.projects.length} projects</span>
+          {(query || technology) && <button className="filter-reset" onClick={() => { setQuery(''); setTechnology('') }}>Clear filters</button>}
+        </div>
         <div className="projects">
-          {profile.projects.map(([name, stack, desc, detail], i) => (
+          {filtered.map((project) => {
+            const [name, stack, desc, detail] = project
+            const card = (
+            <ProjectLighting cyber={cyber} quiet={recruiter || !!reduced}>
             <m.details
               key={name + recruiter}
               open={recruiter}
@@ -94,7 +131,7 @@ function Projects({ profile, cyber, recruiter }: Theme) {
             >
               <summary>
                 <span className="micro">
-                  {cyber ? 'SEC' : 'DEV'} / 0{i + 1}
+                  {cyber ? 'Security' : 'Development'}
                 </span>
                 <Plus />
                 <h3>{name}</h3>
@@ -107,22 +144,29 @@ function Projects({ profile, cyber, recruiter }: Theme) {
               </summary>
               <p className="detail">{detail}</p>
             </m.details>
-          ))}
+            <button className="project-detail-button" onClick={() => {setSelected(project); modal.current?.showModal()}}>View project <ArrowUpRight size={15} /></button>
+            </ProjectLighting>)
+            return name === 'IGU Sentinel' ? <ElectricProject key={name} enabled={!recruiter}>{card}</ElectricProject> : <div key={name} className="project-frame">{card}</div>
+          })}
         </div>
+        {!filtered.length && <div className="empty-projects"><p>No projects match these filters.</p><button className="button" onClick={() => {setQuery(''); setTechnology('')}}>Show all projects</button></div>}
+        <dialog ref={modal} className="project-modal" aria-label="Project details" onClose={() => setSelected(null)}>
+          {selected && <><div className="flex justify-between items-center gap-4"><span className="micro">{cyber ? 'Security project' : 'Development project'}</span><button className="icon" aria-label="Close project details" onClick={() => modal.current?.close()}><X /></button></div><h3>{selected[0]}</h3><p className="lead">{selected[2]}</p><div className="chips">{selected[1].split(', ').map(tech => <span key={tech}>{tech}</span>)}</div><h4>Implementation</h4><p>{selected[3]}</p></>}
+        </dialog>
         {cyber && (
           <div className="research split">
             <div>
               <div className="micro">Security research</div>
-              <h2>Technical writeups</h2>
+              <Heading text="Technical writeups" cyber recruiter={recruiter} />
             </div>
             <div>
-              {notes.map(([title, text]) => (
+              {notes.map(([title, text], index) => (
                 <details className="note" key={title}>
                   <summary>
                     {title}
                     <Plus />
                   </summary>
-                  <p>{text}</p>
+                  <div className="writeup-content"><span className="micro">{index === 0 ? 'IGU Sentinel · Passive detection' : 'SOC Shield · Audit trail'}</span><p>{text}</p><h4>{index === 0 ? 'Detection workflow' : 'Access control workflow'}</h4><ol>{(index === 0 ? ['Capture packet and one-way network flow evidence.', 'Apply rules, statistical analysis and machine learning to identify anomalies.', 'Retain supporting evidence with alerts in hash-chained logs.'] : ['Validate the analyst role against the requested resource.', 'Record successful actions and denied requests in the audit trail.', 'Review the incident history alongside asset inventory.']).map(step => <li key={step}>{step}</li>)}</ol></div>
                 </details>
               ))}
             </div>
@@ -132,27 +176,33 @@ function Projects({ profile, cyber, recruiter }: Theme) {
     </section>
   )
 }
-function Experience({ cyber }: Theme) {
+function ProjectLighting({ cyber, quiet, children }: { cyber: boolean; quiet: boolean; children: React.ReactNode }) {
+  if (quiet) return <div className="project-spotlight static-spotlight">{children}</div>
+  return <SpotlightCard className="project-spotlight" spotlightColor={cyber ? '#27e1a2' : '#e94b46'} intensity={0.23} borderGlow={0.6} grain={0}>{children}</SpotlightCard>
+}
+function Experience({ cyber, recruiter }: Theme) {
+  const [expanded, setExpanded] = useState<string | null>(null)
   return (
     <section id="experience" className="blockSection">
       <div className="wrap">
         <div className="split">
-          <h2>{cyber ? 'Technical leadership' : 'Development experience'}</h2>
-          <div className="timeline">
+          <Heading text={cyber ? 'Technical leadership' : 'Development experience'} cyber={cyber} recruiter={recruiter} />
+          <m.div className="timeline" initial={recruiter ? false : {opacity: .7}} whileInView={{opacity: 1}} viewport={{once: true}}>
             {(cyber ? [...roles].reverse() : roles).map(
               ([date, name, text]) => (
                 <article key={name}>
                   <div className="micro">{date}</div>
-                  <h3>{name}</h3>
+                  <button className="timeline-toggle" aria-expanded={recruiter || expanded === name} onClick={() => setExpanded(expanded === name ? null : name)}><h3>{name}</h3><Plus size={18} /></button>
                   <strong>Technical Lead</strong>
-                  <p>{text}</p>
+                  <p className={recruiter || expanded === name ? 'timeline-description expanded' : 'timeline-description'}>{text}</p>
                 </article>
               ),
             )}
-          </div>
+          </m.div>
         </div>
         <div className="facts">
           <article>
+            <GraduationCap className="fact-icon" />
             <h3>Education</h3>
             <p>B.E. Computer Science and Engineering (Cyber Security)</p>
             <p>
@@ -162,6 +212,8 @@ function Experience({ cyber }: Theme) {
             </p>
           </article>
           <article>
+            <HolographicAccent cyber={cyber} quiet={recruiter} />
+            <Trophy className="fact-icon" />
             <h3>{cyber ? 'CTF achievements' : 'Competitions'}</h3>
             {cyber ? (
               <p>
@@ -180,6 +232,8 @@ function Experience({ cyber }: Theme) {
             )}
           </article>
           <article>
+            <HolographicAccent cyber={cyber} quiet={recruiter} />
+            <Award className="fact-icon" />
             <h3>Certifications</h3>
             <p>
               NVIDIA · Introduction to Networking
@@ -206,7 +260,7 @@ function Contact(theme: Theme) {
       <div className="wrap">
         <div className="split">
           <div>
-            <h2>Get in touch</h2>
+            <Heading text="Get in touch" cyber={theme.cyber} recruiter={theme.recruiter} />
             <p>
               {theme.cyber
                 ? 'I’m looking for a junior cybersecurity analyst role.'
@@ -238,7 +292,7 @@ function Contact(theme: Theme) {
               {theme.cyber ? 'Cybersecurity' : 'Software development'} resume
             </h3>
             <div className="flex flex-wrap gap-3 mt-6">
-              <button
+              <Glare enabled={!theme.cyber && !theme.recruiter}><button
                 className="button primary"
                 onClick={() => {
                   set(true)
@@ -247,7 +301,7 @@ function Contact(theme: Theme) {
               >
                 <FileText size={18} />
                 Preview PDF
-              </button>
+              </button></Glare>
               <Download {...theme} />
             </div>
           </div>
@@ -288,13 +342,13 @@ export function Portfolio(theme: Theme) {
   return (
     <LazyMotion features={domAnimation}>
       <section id="about" className="blockSection">
-        <div className="wrap split">
-          <h2>About me</h2>
+        <m.div className="wrap split" initial={theme.recruiter ? false : {opacity: .7}} whileInView={{opacity: 1}} viewport={{once: true}}>
+          <Heading text="About me" cyber={theme.cyber} recruiter={theme.recruiter} />
           <p className="lead">{theme.profile.about}</p>
-        </div>
+        </m.div>
       </section>
-      <Skills key={theme.mode} {...theme} />
-      <Projects {...theme} />
+      <Skills key={'skills-' + theme.mode} {...theme} />
+      <Projects key={'projects-' + theme.mode} {...theme} />
       <Experience {...theme} />
       <Contact {...theme} />
     </LazyMotion>

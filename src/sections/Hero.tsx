@@ -7,6 +7,7 @@ import { Dial } from '../components/Dial'
 import type { Theme } from '../themes/useTheme'
 import { useVisible } from '../hooks/useVisible'
 import { webgl } from '../utils/webgl'
+import { AtmosphericEffect, Glare, MaskTransition, ThemeText } from '../components/reactbits/Effects'
 const Helmet = lazy(() => import('../components/Helmet'))
 function Portrait({ cyber, mode, recruiter }: Theme) {
   const { ref, visible } = useVisible()
@@ -41,6 +42,7 @@ function Portrait({ cyber, mode, recruiter }: Theme) {
           </Boundary>
         )}
       </div>
+      <MaskTransition cyber={cyber} quiet={recruiter} />
       {live && (
         <div className="hint micro">
           <MousePointer2 size={14} />
@@ -86,18 +88,19 @@ export function Hero(theme: Theme) {
   return (
     <section id="home" ref={root}>
       <div className="atmosphere" aria-hidden />
+      {!theme.cyber && <AtmosphericEffect cyber={false} quiet={recruiter} />}
       <div className="wrap stage">
         <div className="intro">
-          <div className="role micro">{profile.role}</div>
+          <div className="role micro"><ThemeText text={profile.role} cyber={theme.cyber} quiet={recruiter} /></div>
           <Name />
           <p className="tag">
             I build systems. <em>I secure them.</em>
           </p>
           <p className="summary">{profile.intro}</p>
           <div className="actions flex flex-wrap gap-4">
-            <a className="button primary" href="#projects">
+            <Glare enabled={!theme.cyber && !recruiter}><a className="button primary" href="#projects">
               Explore My Work <ArrowDown size={18} />
-            </a>
+            </a></Glare>
             <Download {...theme} />
           </div>
           <Socials />

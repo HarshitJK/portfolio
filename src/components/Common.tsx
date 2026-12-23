@@ -2,6 +2,7 @@
 import { ArrowDownToLine, Github, Linkedin } from 'lucide-react'
 import { social } from '../data/profile'
 import type { Theme } from '../themes/useTheme'
+import { Glare } from './reactbits/Effects'
 export class Boundary extends Component<{
   children: ReactNode
   fallback?: ReactNode
@@ -42,11 +43,13 @@ export function Socials() {
     </div>
   )
 }
-export function Download({ pdf, profile }: Pick<Theme, 'pdf' | 'profile'>) {
+export function Download({ pdf, profile, cyber, recruiter }: Theme) {
   return (
+    <Glare enabled={!cyber && !recruiter}>
     <a className="button" href={pdf} download={profile.pdf}>
       <ArrowDownToLine size={18} />
       Download Resume
     </a>
+    </Glare>
   )
 }
